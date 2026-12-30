@@ -10,6 +10,10 @@ Open [index.html](index.html) directly in a browser. No build, package manager, 
 - Edit layout, typography and mobile rules in `assets/style.css`. The site uses local [Inter](assets/fonts/OFL.txt) and a GitHub mark from [Octicons](assets/octicons-LICENSE.txt).
 - The [POL project page](https://wuwen1994.github.io/POL/) informed the layout and interaction design. The implementation and article content are independent.
 
+## Image delivery
+
+The nine original WebP figures stay in `assets/figures/`. Each `picture` uses AVIF previews for small and large screens, with a WebP fallback. The viewer loads the original from `data-full` on explicit zoom. Keep the figure aspect ratios identical when updating previews. The small backgrounds in `assets/previews/placeholders.css` are for slow connections. The Inter subset covers the Latin text used here.
+
 ## Publication checklist
 
 [Project page](https://yuhuan02.github.io/NoisyShadow-project/) · [Code](https://github.com/yuhuan02/NoisyShadow)

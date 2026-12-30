@@ -6,8 +6,9 @@
   <title>NoisyShadow · Shadow Detection Needs No Extra Data</title>
   <meta name="description" content="Learning to recover omitted shadows from imperfect annotations using reversible supervision and cross-boundary evidence.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="assets/style.css">
-  <script defer src="assets/page.js"></script>
+  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css">
+  <script defer src="assets/page.js?v=2"></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -56,9 +57,13 @@
       <div class="comparison">
         <button class="circle previous" aria-label="Previous example"><svg><use href="#arrow"/></svg></button>
         <div class="triptych">
-          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-input.jpg" alt="Two people casting shadows on grass" fetchpriority="high"></button><strong>Input image</strong></div>
-          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-label.png" alt="Original mask missing the shadow on the right"></button><strong>Original annotation</strong></div>
-          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-recovery.png" alt="Recovered shadow highlighted in green"></button><strong>Ours</strong></div>
+          <div><button class="zoom"><picture>
+            <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/input-sm.avif">
+            <source type="image/avif" srcset="assets/previews/input.avif">
+            <img width="533" height="400" src="assets/previews/input.webp" data-full="assets/figures/1-input.jpg" alt="Two people casting shadows on grass" fetchpriority="high">
+          </picture></button><strong>Input image</strong></div>
+          <div><button class="zoom"><img width="533" height="400" src="assets/previews/1-label.webp" alt="Original mask missing the shadow on the right"></button><strong>Original annotation</strong></div>
+          <div><button class="zoom"><img width="533" height="400" src="assets/previews/1-recovery.webp" alt="Recovered shadow highlighted in green"></button><strong>Ours</strong></div>
         </div>
         <button class="circle next" aria-label="Next example"><svg><use href="#arrow"/></svg></button>
       </div>
@@ -76,7 +81,11 @@
 
       <figure class="paper-figure" id="fig-1" data-title="Training data requirements">
         <h3>Training data requirements</h3>
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/motivation.webp" width="2500" height="1450" alt="MTMT, SILT and our method compared by the extra training images they require"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/motivation-sm.avif">
+          <source type="image/avif" srcset="assets/previews/motivation.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/motivation.webp" data-full="assets/figures/motivation.webp" width="2500" height="1450" alt="MTMT, SILT and our method compared by the extra training images they require">
+        </picture></button>
         <figcaption><strong>Figure 1.</strong> MTMT-Net adds 3,424 unlabeled images and SILT adds 89 non-shadow images. Our method recovers missing shadows using only the original task-specific training images.</figcaption>
       </figure>
     </div>
@@ -86,7 +95,11 @@
       <h2>Method</h2>
       <p class="lead">A shadow darkens a surface while often leaving its texture visible. We use these two cues to decide which unmarked pixels should receive shadow supervision.</p>
       <figure class="paper-figure" id="fig-2" data-title="Model architecture">
-        <button class="zoom diagram"><img loading="lazy" width="2500" height="1172" src="assets/figures/framework.webp" alt="Framework with a student detector above the teacher, reversible supervision and loss modules"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/framework-sm.avif">
+          <source type="image/avif" srcset="assets/previews/framework.avif">
+          <img decoding="async" loading="lazy" width="2500" height="1172" src="assets/previews/framework.webp" data-full="assets/figures/framework.webp" alt="Framework with a student detector above the teacher, reversible supervision and loss modules">
+        </picture></button>
         <figcaption><strong>Figure 2.</strong> Only the encoder and decoder run at inference. The teacher, boundary checks and label updates operate during training.</figcaption>
       </figure>
       <div class="steps">
@@ -132,17 +145,29 @@
       <h2>Qualitative Results</h2>
       <p class="lead">Compare the predicted masks against the ground truth for two scenes from each dataset.</p>
       <figure class="paper-figure" id="fig-3" data-title="Qualitative comparison">
-        <button class="zoom diagram"><img loading="lazy" src="assets/figures/comparison.webp" width="2500" height="1197" alt="Input, seven competing detectors, our predictions and ground truth across six scenes"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/comparison-sm.avif">
+          <source type="image/avif" srcset="assets/previews/comparison.avif">
+          <img decoding="async" loading="lazy" src="assets/previews/comparison.webp" data-full="assets/figures/comparison.webp" width="2500" height="1197" alt="Input, seven competing detectors, our predictions and ground truth across six scenes">
+        </picture></button>
         <figcaption><strong>Figure 3.</strong> From top to bottom, the rows show Relabeled SBU, ISTD and CUHK-Shadow. White pixels indicate shadow.</figcaption>
       </figure>
       <figure class="paper-figure" id="fig-4" data-title="Training dynamics">
         <h3>Training dynamics</h3>
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/training-dynamics.webp" width="2600" height="1042" alt="Non-shadow errors over 12 epochs and the online recovery strength on noisy SBU and clean ISTD"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/training-dynamics-sm.avif">
+          <source type="image/avif" srcset="assets/previews/training-dynamics.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/training-dynamics.webp" data-full="assets/figures/training-dynamics.webp" width="2600" height="1042" alt="Non-shadow errors over 12 epochs and the online recovery strength on noisy SBU and clean ISTD">
+        </picture></button>
         <figcaption><strong>Figure 4.</strong> Left, the 12-epoch study tracks non-shadow error and final single-scale BER on Relabeled SBU. Right, the 25-epoch runs show how the same controller adapts recovery strength to SBU and ISTD.</figcaption>
       </figure>
       <figure class="paper-figure recovery" id="fig-5" data-title="Recovery of omitted shadows">
         <h3>Where do the recovered pixels come from?</h3>
-        <button class="zoom"><img loading="lazy" src="assets/figures/recovery.webp" width="2500" height="1952" alt="Crops comparing dilation, a lower BCE threshold and our model on four examples"></button>
+        <button class="zoom"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/recovery-sm.avif">
+          <source type="image/avif" srcset="assets/previews/recovery.avif">
+          <img decoding="async" loading="lazy" src="assets/previews/recovery.webp" data-full="assets/figures/recovery.webp" width="2500" height="1952" alt="Crops comparing dilation, a lower BCE threshold and our model on four examples">
+        </picture></button>
         <figcaption><strong>Figure 5.</strong> Numbers show recall on omitted shadow pixels. In the last row, lowering the BCE threshold recovers more of the tire shadow than our model does.</figcaption>
       </figure>
     </div>
@@ -168,17 +193,29 @@
       <p class="note">All values are percentages under the 25-epoch schedule with multi-scale inference. Omitted recall measures recovery of shadow pixels present only in the revised masks.</p>
       <figure class="paper-figure" id="fig-6" data-title="Separating shadows from dark backgrounds">
         <h3>Separating shadows from dark backgrounds</h3>
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/tsne.webp" width="2600" height="833" alt="Five t-SNE plots for labeled shadows, omitted shadows, dark backgrounds and bright backgrounds"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/tsne-sm.avif">
+          <source type="image/avif" srcset="assets/previews/tsne.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/tsne.webp" data-full="assets/figures/tsne.webp" width="2600" height="833" alt="Five t-SNE plots for labeled shadows, omitted shadows, dark backgrounds and bright backgrounds">
+        </picture></button>
         <figcaption><strong>Figure 6.</strong> With weighted BCE, the cosine similarity between omitted shadows and dark backgrounds is 0.72. It falls to −0.03 with the full model and rises to 0.41 when Soft-BER is removed.</figcaption>
       </figure>
       <figure class="paper-figure" id="fig-7" data-title="Evidence at shadow boundaries">
         <h3>Evidence at shadow boundaries</h3>
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/boundary-analysis.webp" width="2600" height="826" alt="Score distributions for true and false shadows, ROC curves and pixel error by distance to the boundary"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundary-analysis-sm.avif">
+          <source type="image/avif" srcset="assets/previews/boundary-analysis.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/boundary-analysis.webp" data-full="assets/figures/boundary-analysis.webp" width="2600" height="826" alt="Score distributions for true and false shadows, ROC curves and pixel error by distance to the boundary">
+        </picture></button>
         <figcaption><strong>Figure 7.</strong> The unclipped boundary score reaches an AUROC of 0.814 across 2,062 components. The right panel shows how pixel errors vary with distance from the true shadow boundary.</figcaption>
       </figure>
       <figure class="paper-figure" id="fig-8" data-title="Boundary verification">
         <h3>Boundary verification</h3>
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/boundaries.webp" width="2500" height="1070" alt="Noisy SBU masks, ungated priors, boundary scores, calibrated targets and clean masks for three scenes"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundaries-sm.avif">
+          <source type="image/avif" srcset="assets/previews/boundaries.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/boundaries.webp" data-full="assets/figures/boundaries.webp" width="2500" height="1070" alt="Noisy SBU masks, ungated priors, boundary scores, calibrated targets and clean masks for three scenes">
+        </picture></button>
         <figcaption><strong>Figure 8.</strong> Green marks recovered shadow pixels. Orange marks pixels protected from negative supervision. Red marks candidates blocked by the boundary gate.</figcaption>
       </figure>
       <div class="stress">
@@ -193,7 +230,11 @@
         </div>
       </div>
       <figure class="paper-figure" id="fig-9" data-title="Response to synthetic omissions">
-        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/noise-robustness.webp" width="2600" height="2091" alt="ISTD test errors, candidate ratios and recovery strengths at seven levels of synthetic omission"></button>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/noise-robustness-sm.avif">
+          <source type="image/avif" srcset="assets/previews/noise-robustness.avif">
+          <img loading="lazy" decoding="async" src="assets/previews/noise-robustness.webp" data-full="assets/figures/noise-robustness.webp" width="2600" height="2091" alt="ISTD test errors, candidate ratios and recovery strengths at seven levels of synthetic omission">
+        </picture></button>
         <figcaption><strong>Figure 9.</strong> The upper panel compares test errors across seven omission rates. The lower panel shows the final candidate ratio and recovery strength. The horizontal axis uses measured omission rates, which can differ from the target rates above.</figcaption>
       </figure>
     </div>
@@ -217,10 +258,11 @@
 </dialog>
 <dialog id="viewer" aria-label="Figure viewer">
   <div class="controls">
+    <span id="quality" role="status"></span>
     <button class="circle scale" aria-label="Zoom figure" aria-pressed="false">+</button>
     <button class="circle close" aria-label="Close figure"><svg><use href="#close"/></svg></button>
   </div>
-  <div class="viewport"><img alt=""></div>
+  <div class="viewport"></div>
   <div class="figure-controls" hidden>
     <button class="circle" id="back" aria-label="Previous figure"><svg><use href="#arrow"/></svg></button>
     <span aria-live="polite"></span>

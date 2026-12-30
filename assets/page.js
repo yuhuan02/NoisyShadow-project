@@ -2,6 +2,8 @@
 
 const one = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
+// Tiny background previews do not block the first paint.
+one('#placeholders').media = 'all';
 const menu = one('.menu');
 const nav = one('nav');
 function showMenu(open) {
@@ -20,6 +22,7 @@ document.addEventListener('keydown', event => {
 });
 const links = all('nav a');
 const sections = links.map(link => one(link.hash));
+let activeSection = -1;
 function highlightSection() {
   const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
   let index = 0;
@@ -27,6 +30,8 @@ function highlightSection() {
     if (section.getBoundingClientRect().top <= 105) index = i;
   });
   if (atEnd) index = links.length - 1;
+  if (index === activeSection) return;
+  activeSection = index;
   links.forEach((link, i) => {
     if (i === index) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -44,6 +49,7 @@ const examples = [
   ['A metal fixture in sunlight', 'The gate checks dark regions against their surroundings. <b class="green">Green</b> marks recovered pixels and red marks blocked candidates.']
 ];
 const panels = all('.triptych img');
+const firstExample = panels.map(panel => panel.parentElement.tagName === 'PICTURE' ? panel.parentElement : panel);
 let current = 0;
 const dots = examples.map((item, i) => {
   const dot = document.createElement('button');
@@ -57,8 +63,16 @@ function selectExample(i) {
   current = (i + examples.length) % examples.length;
   const [description, caption] = examples[current];
   panels.forEach((img, j) => {
-    img.src = 'assets/figures/' + (current+1) + ['-input.jpg','-label.png','-recovery.png'][j];
-    img.alt = description + ['',' — original annotation',' — recovered shadows'][j];
+    const active = img.closest('picture') || img;
+    const replacement = current === 0 ? firstExample[j] : new Image();
+    if (current !== 0) {
+      replacement.width = 533;
+      replacement.height = 400;
+      replacement.alt = description + ['',' — original annotation',' — recovered shadows'][j];
+      replacement.src = 'assets/figures/' + (current+1) + ['-input.jpg','-label.png','-recovery.png'][j];
+    }
+    if (replacement !== active) active.replaceWith(replacement);
+    panels[j] = replacement.querySelector('img') || replacement;
   });
   dots.forEach((dot, j) => dot.setAttribute('aria-pressed', String(current === j)));
   one('.teaser figcaption').innerHTML = caption;
@@ -100,21 +114,72 @@ showMetric(0);
 
 const viewer = one('#viewer');
 const viewport = one('.viewport');
-const enlarged = one('.viewport img');
+const quality = one('#quality');
+let enlarged;
+let viewId = 0;
+let highRes = null;
+
+// Keep the preview on screen until the requested original has decoded.
+function requestOriginal() {
+  if (!enlarged.dataset.full || highRes) return;
+  const id = viewId;
+  const original = highRes = new Image();
+  original.alt = enlarged.alt;
+  original.fetchPriority = 'high';
+  quality.textContent = 'Loading HD…';
+  original.src = enlarged.dataset.full;
+  original.decode().then(() => {
+    if (id !== viewId) return;
+    quality.textContent = '';
+    const {scrollLeft, scrollTop} = viewport;
+    original.dataset.full = original.src;
+    enlarged = original;
+    viewport.replaceChildren(original);
+    viewport.scrollTo(scrollLeft, scrollTop);
+  }).catch(() => {
+    if (id !== viewId) return;
+    highRes = null;
+    quality.textContent = 'Preview only';
+  });
+}
+function resetView() {
+  viewId++;
+  if (highRes && !highRes.complete) highRes.removeAttribute('src');
+  highRes = null;
+  quality.textContent = '';
+  viewport.replaceChildren();
+}
+viewer.addEventListener('close', resetView);
 const zoomControl = one('.scale');
 function setZoom(active) {
   viewport.classList.toggle('large',active);
+  if (active) requestOriginal();
   zoomControl.setAttribute('aria-pressed',String(active));
   zoomControl.textContent = active ? '−' : '+';
 }
 zoomControl.onclick = () => setZoom(!viewport.classList.contains('large'));
-enlarged.onclick = event => {
+viewport.onclick = event => {
+  if (event.target !== enlarged) return;
   const x = event.offsetX / enlarged.width;
   const y = event.offsetY / enlarged.height;
   zoomControl.click();
   viewport.scrollTo(x*enlarged.width - viewport.clientWidth/2, y*enlarged.height - viewport.clientHeight/2);
 };
 const paperFigures = all('.paper-figure');
+// Let the browser handle initial lazy loading. Once scrolling starts,
+// start the next previews a little earlier on connections without Save-Data.
+if ('IntersectionObserver' in window && !navigator.connection?.saveData) {
+  const ahead = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.loading = 'eager';
+      ahead.unobserve(entry.target);
+    }
+  }, {rootMargin: '0px 0px 1800px'});
+  window.addEventListener('scroll', () => {
+    paperFigures.forEach(figure => ahead.observe(figure.querySelector('img')));
+  }, {once:true, passive:true});
+}
 const controls = one('.figure-controls');
 let selected = -1;
 function openImage(image, index) {
@@ -125,8 +190,17 @@ function openImage(image, index) {
       'Figure ' + (index+1) + ' / ' + paperFigures.length + ' · ' + paperFigures[index].dataset.title;
   }
   setZoom(false);
-  enlarged.src = image.src;
-  enlarged.alt = image.alt;
+  resetView();
+  const preview = (image.closest('picture') || image).cloneNode(true);
+  enlarged = preview.querySelector('img') || preview;
+  enlarged.loading = 'eager';
+  enlarged.fetchPriority = 'high';
+  if (index >= 0) {
+    viewport.style.setProperty('--ratio', enlarged.getAttribute('width') / enlarged.getAttribute('height'));
+  } else {
+    viewport.style.removeProperty('--ratio');
+  }
+  viewport.append(preview);
   if (!viewer.open) viewer.showModal();
   viewport.scrollTo(0, 0);
 }
