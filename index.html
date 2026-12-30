@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NoisyShadow · Shadow Detection Needs No Extra Data</title>
+  <meta name="description" content="Learning to recover omitted shadows from imperfect annotations using reversible supervision and cross-boundary evidence.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/page.js"></script>
+</head>
+<body id="top">
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<a class="skip" href="#abstract">Skip to abstract</a>
+<header class="mast">
+  <div class="bar">
+    <a class="brand" href="#top"><img src="assets/mark.svg" width="30" height="30" alt="">NoisyShadow</a>
+    <button class="menu" aria-controls="sections" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <nav id="sections" aria-label="Project sections">
+      <a href="#top" aria-current="location">Overview</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#visuals">Qualitative</a>
+      <a href="#ablations">Ablations</a>
+      <button id="browse" aria-haspopup="dialog">Figures</button>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="intro wrap">
+    <h1>Shadow Detection Needs No Extra Data:<br><span>Learning from Imperfect Annotations</span></h1>
+    <div class="authors">
+      <span>Yuhuan Qi<sup>1</sup></span>
+      <span>Chiyue Zhang<sup>1</sup></span>
+      <span>Wen Wu<sup>2,*</sup></span>
+      <span>Xiantao Wu<sup>1</sup></span>
+      <span>Xiaodiao Chen<sup>1</sup></span>
+    </div>
+    <div class="schools"><span><sup>1</sup>Hangzhou Dianzi University</span><span><sup>2</sup>Zhejiang University of Water Resources and Electric Power</span></div>
+    <div class="details-line">* Corresponding author <span aria-hidden="true">·</span>
+      <button id="affiliations" aria-haspopup="dialog">Full affiliations <svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="resources" aria-label="Research resources">
+      <span class="resource inactive" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></svg>Paper <small>Coming Soon</small></span>
+      <a class="resource github" href="https://github.com/yuhuan02/NoisyShadow" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)" title="Open the GitHub repository."><img src="assets/github.svg" width="19" height="19" alt="">Code (GitHub)</a>
+      <span class="resource inactive" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Model <small>Coming Soon</small></span>
+      <a class="resource cite" href="#bibtex"><svg viewBox="0 0 24 24"><path d="M5 18V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12M17 17v4M9 7h6M9 11h4"/></svg>BibTeX</a>
+    </div>
+    <figure class="teaser" aria-label="Shadow recovery examples" aria-roledescription="carousel">
+      <div class="comparison">
+        <button class="circle previous" aria-label="Previous example"><svg><use href="#arrow"/></svg></button>
+        <div class="triptych">
+          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-input.jpg" alt="Two people casting shadows on grass" fetchpriority="high"></button><strong>Input image</strong></div>
+          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-label.png" alt="Original mask missing the shadow on the right"></button><strong>Original annotation</strong></div>
+          <div><button class="zoom"><img width="533" height="400" src="assets/figures/1-recovery.png" alt="Recovered shadow highlighted in green"></button><strong>Ours</strong></div>
+        </div>
+        <button class="circle next" aria-label="Next example"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <figcaption aria-live="polite">The original mask misses the shadow on the right. Our method recovers it in <b class="green">green</b> without extra training images.</figcaption>
+      <div class="dots" aria-label="Choose an example"></div>
+    </figure>
+  </div>
+
+  <section id="abstract">
+    <div class="reading">
+      <h2>Abstract</h2>
+      <p>Large-scale shadow detection datasets such as SBU frequently omit faint or small shadows, although annotated shadows are generally reliable. Iterative label replacement can recover omissions, but requiring substantial overlap between successive masks can preserve false positives on dark objects. SILT uses external non-shadow images on SBU and separate training procedures for clean and noisy annotations.</p>
+      <p>We formulate shadow detection with incomplete annotations as physics-guided asymmetric positive-unlabeled early learning. To rank unmarked pixels, we combine multi-scale predictions from an exponential moving average teacher with a parameter-free gate that evaluates illumination attenuation and texture continuity across candidate boundaries. The ratio of candidate area to annotated shadow area regulates recovery strength online. Four reversible pixel states allow misclassified dark surfaces to return to background supervision. Our single-stage framework integrates in-domain dark-patch augmentation, batchwise masked Soft-BER, and boundary-guided pixelwise early-learning regularization without additional task-specific images or inference branches.</p>
+      <p>With DINOv3 ViT-L/16 and matched multi-scale inference, our method reduces the balanced error rate (BER) on Relabeled SBU from 6.30% to 4.01% relative to binary cross-entropy training (SER 12.23% → 6.08%, NER 0.36% → 1.95%) and matches its 0.64% BER on clean ISTD. In our native-resolution evaluation without CRF postprocessing, our detector achieves the lowest BER on Relabeled SBU, zero-shot UCF (6.13%), and ISTD. With 60% of ISTD training shadow pixels deliberately omitted, BER is 0.85%.</p>
+
+      <figure class="paper-figure" id="fig-1" data-title="Training data requirements">
+        <h3>Training data requirements</h3>
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/motivation.webp" width="2500" height="1450" alt="MTMT, SILT and our method compared by the extra training images they require"></button>
+        <figcaption><strong>Figure 1.</strong> MTMT-Net adds 3,424 unlabeled images and SILT adds 89 non-shadow images. Our method recovers missing shadows using only the original task-specific training images.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="method">
+    <div class="wrap">
+      <h2>Method</h2>
+      <p class="lead">A shadow darkens a surface while often leaving its texture visible. We use these two cues to decide which unmarked pixels should receive shadow supervision.</p>
+      <figure class="paper-figure" id="fig-2" data-title="Model architecture">
+        <button class="zoom diagram"><img loading="lazy" width="2500" height="1172" src="assets/figures/framework.webp" alt="Framework with a student detector above the teacher, reversible supervision and loss modules"></button>
+        <figcaption><strong>Figure 2.</strong> Only the encoder and decoder run at inference. The teacher, boundary checks and label updates operate during training.</figcaption>
+      </figure>
+      <div class="steps">
+        <div><h3>Multi-scale teacher</h3><p>The EMA teacher combines whole-image predictions with local crops. Recomputing the prior lets the model withdraw earlier corrections.</p></div>
+        <div><h3>Boundary verification</h3><p>A parameter-free gate checks illumination and texture across each candidate boundary. The ratio of verified to annotated area controls recovery strength.</p></div>
+        <div><h3>Reversible supervision</h3><p>Four pixel states let dark objects return to background supervision. Dark patches from the same batch provide additional negative examples.</p></div>
+      </div>
+      <p class="figure-ref"><a href="#fig-8">See boundary verification in Figure 8 ↓</a></p>
+    </div>
+  </section>
+  <section id="results">
+    <div class="wrap">
+      <h2>Quantitative Results</h2>
+      <p class="lead">Our model achieves the lowest balanced error rate among the compared methods on all four benchmarks. We apply the SBU model directly to UCF without fine-tuning.</p>
+      <div class="switch" role="group" aria-label="Error metric">
+        <button aria-pressed="true">BER</button><button aria-pressed="false">SER</button><button aria-pressed="false">NER</button>
+      </div>
+      <p class="metric" aria-live="polite">Balanced error rate (%) ↓</p>
+      <div class="scroll" tabindex="0" aria-label="Benchmark table with horizontally scrollable columns">
+        <table class="benchmark">
+          <thead><tr><th scope="col">Method</th><th scope="col"><span class="long">Relabeled SBU</span><abbr class="short" title="Relabeled SBU">ReSBU</abbr></th><th scope="col">UCF</th><th scope="col">ISTD</th><th scope="col"><span class="long">CUHK-Shadow</span><abbr class="short" title="CUHK-Shadow">CUHK</abbr></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">DSC</th><td data-errors="6.34 8.24 4.45">6.34</td><td data-errors="10.56 11.18 9.93">10.56</td><td data-errors="1.55 1.27 1.82">1.55</td><td data-errors="9.53 6.87 12.19">9.53</td></tr>
+            <tr><th scope="row">BDRAR</th><td data-errors="6.65 9.41 3.89">6.65</td><td data-errors="7.59 8.20 6.98">7.59</td><td data-errors="1.09 0.62 1.57">1.09</td><td data-errors="8.79 7.71 9.88">8.79</td></tr>
+            <tr><th scope="row">DSDNet</th><td data-errors="5.93 9.17 2.69">5.93</td><td data-errors="7.37 9.10 5.65">7.37</td><td data-errors="2.31 1.70 2.92">2.31</td><td data-errors="7.79 6.44 9.14">7.79</td></tr>
+            <tr><th scope="row">MTMT-Net</th><td data-errors="6.14 10.38 1.90">6.14</td><td data-errors="8.13 12.41 3.85">8.13</td><td data-errors="1.78 1.19 2.37">1.78</td><td data-errors="8.32 10.03 6.60">8.32</td></tr>
+            <tr><th scope="row">FDRNet</th><td data-errors="6.12 9.60 2.63">6.12</td><td data-errors="6.94 7.12 6.75">6.94</td><td data-errors="1.96 1.58 2.33">1.96</td><td data-errors="8.93 8.33 9.54">8.93</td></tr>
+            <tr><th scope="row">FSDNet</th><td data-errors="6.80 11.47 2.13">6.80</td><td data-errors="9.53 13.27 5.78">9.53</td><td data-errors="2.10 2.60 1.60">2.10</td><td data-errors="8.84 10.29 7.39">8.84</td></tr>
+            <tr><th scope="row">SDCM</th><td data-errors="5.81 9.62 2.00">5.81</td><td data-errors="6.69 7.91 5.47">6.69</td><td data-errors="1.41 0.94 1.88">1.41</td><td data-errors="8.84 5.42 12.27">8.84</td></tr>
+            <tr><th scope="row">SDDNet</th><td data-errors="6.86 11.19 2.52">6.86</td><td data-errors="7.77 9.85 5.69">7.77</td><td data-errors="3.25 4.03 2.46">3.25</td><td data-errors="7.65 6.57 8.74">7.65</td></tr>
+            <tr><th scope="row">SILT</th><td data-errors="4.19 4.27 4.11">4.19</td><td data-errors="7.36 5.72 8.99">7.36</td><td data-errors="1.11 0.79 1.44">1.11</td><td data-errors="– – –">–</td></tr>
+            <tr><th scope="row">ShadowAdapter</th><td data-errors="5.13 8.15 2.12">5.13</td><td data-errors="6.20 5.42 6.98">6.20</td><td data-errors="0.86 0.59 1.13">0.86</td><td data-errors="– – –">–</td></tr>
+            <tr><th scope="row">SVL</th><td data-errors="5.91 10.04 1.77">5.91</td><td data-errors="6.41 6.78 6.04">6.41</td><td data-errors="1.40 0.96 1.83">1.40</td><td data-errors="8.79 7.35 10.22">8.79</td></tr>
+            <tr><th scope="row">Ours</th><td data-errors="4.01 6.08 1.95">4.01</td><td data-errors="6.13 5.04 7.22">6.13</td><td data-errors="0.64 0.74 0.54">0.64</td><td data-errors="6.80 6.91 6.70">6.80</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Lower is better. Bold marks the lowest error per dataset. A dash indicates an unreported score. We evaluate at native resolution with symmetric multi-scale inference and no CRF.</p>
+    </div>
+  </section>
+  <section id="visuals">
+    <div class="wrap">
+      <h2>Qualitative Results</h2>
+      <p class="lead">Compare the predicted masks against the ground truth for two scenes from each dataset.</p>
+      <figure class="paper-figure" id="fig-3" data-title="Qualitative comparison">
+        <button class="zoom diagram"><img loading="lazy" src="assets/figures/comparison.webp" width="2500" height="1197" alt="Input, seven competing detectors, our predictions and ground truth across six scenes"></button>
+        <figcaption><strong>Figure 3.</strong> From top to bottom, the rows show Relabeled SBU, ISTD and CUHK-Shadow. White pixels indicate shadow.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-4" data-title="Training dynamics">
+        <h3>Training dynamics</h3>
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/training-dynamics.webp" width="2600" height="1042" alt="Non-shadow errors over 12 epochs and the online recovery strength on noisy SBU and clean ISTD"></button>
+        <figcaption><strong>Figure 4.</strong> Left, the 12-epoch study tracks non-shadow error and final single-scale BER on Relabeled SBU. Right, the 25-epoch runs show how the same controller adapts recovery strength to SBU and ISTD.</figcaption>
+      </figure>
+      <figure class="paper-figure recovery" id="fig-5" data-title="Recovery of omitted shadows">
+        <h3>Where do the recovered pixels come from?</h3>
+        <button class="zoom"><img loading="lazy" src="assets/figures/recovery.webp" width="2500" height="1952" alt="Crops comparing dilation, a lower BCE threshold and our model on four examples"></button>
+        <figcaption><strong>Figure 5.</strong> Numbers show recall on omitted shadow pixels. In the last row, lowering the BCE threshold recovers more of the tire shadow than our model does.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="ablations">
+    <div class="wrap">
+      <h2>Ablation Studies</h2>
+      <p class="lead">On Relabeled SBU, removing the boundary gate increases recall on omitted pixels but also raises the non-shadow error rate from 1.95% to 4.17%.</p>
+      <div class="scroll" tabindex="0" aria-label="Ablation table with horizontally scrollable columns">
+        <table>
+          <thead><tr><th scope="col">Setting</th><th scope="col">BER ↓</th><th scope="col">NER ↓</th><th scope="col">IoU ↑</th><th scope="col"><span class="long">Omitted recall ↑</span><abbr class="short" title="Omitted recall ↑">Recall ↑</abbr></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BCE</th><td>6.30</td><td>0.36</td><td>86.64</td><td>17.50</td></tr>
+            <tr><th scope="row">Without boundary gate</th><td>4.66</td><td>4.17</td><td>82.38</td><td>54.77</td></tr>
+            <tr><th scope="row">Without dark negatives</th><td>3.91</td><td>2.27</td><td>87.25</td><td>52.16</td></tr>
+            <tr><th scope="row">Without gate and dark negatives</th><td>4.59</td><td>4.41</td><td>82.10</td><td>57.68</td></tr>
+            <tr><th scope="row">Without pixel ELR</th><td>3.81</td><td>2.52</td><td>86.96</td><td>56.91</td></tr>
+            <tr><th scope="row">Without Soft-BER</th><td>4.54</td><td>1.16</td><td>88.36</td><td>36.41</td></tr>
+            <tr><th scope="row">Full model</th><td>4.01</td><td>1.95</td><td>87.72</td><td>48.42</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">All values are percentages under the 25-epoch schedule with multi-scale inference. Omitted recall measures recovery of shadow pixels present only in the revised masks.</p>
+      <figure class="paper-figure" id="fig-6" data-title="Separating shadows from dark backgrounds">
+        <h3>Separating shadows from dark backgrounds</h3>
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/tsne.webp" width="2600" height="833" alt="Five t-SNE plots for labeled shadows, omitted shadows, dark backgrounds and bright backgrounds"></button>
+        <figcaption><strong>Figure 6.</strong> With weighted BCE, the cosine similarity between omitted shadows and dark backgrounds is 0.72. It falls to −0.03 with the full model and rises to 0.41 when Soft-BER is removed.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-7" data-title="Evidence at shadow boundaries">
+        <h3>Evidence at shadow boundaries</h3>
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/boundary-analysis.webp" width="2600" height="826" alt="Score distributions for true and false shadows, ROC curves and pixel error by distance to the boundary"></button>
+        <figcaption><strong>Figure 7.</strong> The unclipped boundary score reaches an AUROC of 0.814 across 2,062 components. The right panel shows how pixel errors vary with distance from the true shadow boundary.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-8" data-title="Boundary verification">
+        <h3>Boundary verification</h3>
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/boundaries.webp" width="2500" height="1070" alt="Noisy SBU masks, ungated priors, boundary scores, calibrated targets and clean masks for three scenes"></button>
+        <figcaption><strong>Figure 8.</strong> Green marks recovered shadow pixels. Orange marks pixels protected from negative supervision. Red marks candidates blocked by the boundary gate.</figcaption>
+      </figure>
+      <div class="stress">
+        <div><h3>Robustness to missing labels</h3><p>We deliberately remove shadow pixels from the ISTD training masks and keep the test set unchanged. With 60% target omission, weighted BCE reaches 20.60% BER. Our method reaches <strong>0.85%</strong>.</p><p class="note">Separate 12-epoch experiment with single-scale inference.</p></div>
+        <div class="chart" aria-label="ISTD balanced error rates">
+          <div class="legend"><span>Weighted BCE</span><span>Ours</span></div>
+          <div class="pair"><span>0%</span><div><i style="width:3.333%"></i>0.70%</div><div><i style="width:3.143%"></i>0.66%</div></div>
+          <div class="pair"><span>20%</span><div><i style="width:17.095%"></i>3.59%</div><div><i style="width:3.952%"></i>0.83%</div></div>
+          <div class="pair"><span>40%</span><div><i style="width:37.143%"></i>7.80%</div><div><i style="width:4.286%"></i>0.90%</div></div>
+          <div class="pair"><span>60%</span><div><i style="width:98.095%"></i>20.60%</div><div><i style="width:4.048%"></i>0.85%</div></div>
+          <div class="axis">BER (%) by target omission rate</div>
+        </div>
+      </div>
+      <figure class="paper-figure" id="fig-9" data-title="Response to synthetic omissions">
+        <button class="zoom diagram"><img loading="lazy" decoding="async" src="assets/figures/noise-robustness.webp" width="2600" height="2091" alt="ISTD test errors, candidate ratios and recovery strengths at seven levels of synthetic omission"></button>
+        <figcaption><strong>Figure 9.</strong> The upper panel compares test errors across seven omission rates. The lower panel shows the final candidate ratio and recovery strength. The horizontal axis uses measured omission rates, which can differ from the target rates above.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+    <p class="lead"><strong>Coming Soon.</strong> The BibTeX entry will be added after publication.</p>
+  </section>
+</main>
+<footer><div class="bar"><span>NoisyShadow</span><a href="#top">Back to top ↑</a></div></footer>
+<dialog id="people" aria-labelledby="people-title">
+  <button class="circle close" aria-label="Close affiliations"><svg><use href="#close"/></svg></button>
+  <h2 id="people-title">Author affiliations</h2>
+  <dl>
+    <dt>Yuhuan Qi</dt><dd>HDU-ITMO Joint Institute, Hangzhou Dianzi University</dd>
+    <dt>Chiyue Zhang</dt><dd>College of Electronics and Information, Hangzhou Dianzi University</dd>
+    <dt>Wen Wu · Corresponding author</dt><dd>School of Computer Science and Technology, Zhejiang University of Water Resources and Electric Power</dd>
+    <dt>Xiantao Wu and Xiaodiao Chen</dt><dd>School of Computer Science and Technology, Hangzhou Dianzi University</dd>
+  </dl>
+  <p>Hangzhou, China</p>
+</dialog>
+<dialog id="viewer" aria-label="Figure viewer">
+  <div class="controls">
+    <button class="circle scale" aria-label="Zoom figure" aria-pressed="false">+</button>
+    <button class="circle close" aria-label="Close figure"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="viewport"><img alt=""></div>
+  <div class="figure-controls" hidden>
+    <button class="circle" id="back" aria-label="Previous figure"><svg><use href="#arrow"/></svg></button>
+    <span aria-live="polite"></span>
+    <button class="circle" id="forward" aria-label="Next figure"><svg><use href="#arrow"/></svg></button>
+  </div>
+</dialog>
+</body>
+</html>
