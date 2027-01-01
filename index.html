@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NoisyShadow · Shadow Detection Needs No Extra Data</title>
-  <meta name="description" content="Learning to recover omitted shadows from imperfect annotations using reversible supervision and cross-boundary evidence.">
+  <title>NoisyShadow · When Labels Fail, Physics Guides: Shadow Detection from Noisy Supervision</title>
+  <meta name="description" content="NoisyShadow recovers missing shadow labels by checking illumination and texture across boundaries. Explore the method, benchmark results and supplementary experiments.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="assets/style.css?v=2">
-  <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css">
-  <script defer src="assets/page.js?v=2"></script>
+  <link rel="stylesheet" href="assets/style.css?v=3">
+  <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css?v=3">
+  <script defer src="assets/page.js?v=3"></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -28,6 +28,8 @@
       <a href="#results">Results</a>
       <a href="#visuals">Qualitative</a>
       <a href="#ablations">Ablations</a>
+      <a href="#application">Application</a>
+      <a href="#supplement">Supplement</a>
       <button id="browse" aria-haspopup="dialog">Figures</button>
       <a href="#bibtex">BibTeX</a>
     </nav>
@@ -35,22 +37,23 @@
 </header>
 <main>
   <div class="intro wrap">
-    <h1>Shadow Detection Needs No Extra Data:<br><span>Learning from Imperfect Annotations</span></h1>
+    <h1>When Labels Fail, Physics Guides:<br> <span>Shadow Detection from Noisy Supervision</span></h1>
     <div class="authors">
       <span>Yuhuan Qi<sup>1</sup></span>
       <span>Chiyue Zhang<sup>1</sup></span>
       <span>Wen Wu<sup>2,*</sup></span>
       <span>Xiantao Wu<sup>1</sup></span>
-      <span>Xiaodiao Chen<sup>1</sup></span>
+      <span>Xiaodiao Chen<sup>1,*</sup></span>
     </div>
     <div class="schools"><span><sup>1</sup>Hangzhou Dianzi University</span><span><sup>2</sup>Zhejiang University of Water Resources and Electric Power</span></div>
-    <div class="details-line">* Corresponding author <span aria-hidden="true">·</span>
+    <div class="details-line">* Corresponding authors <span aria-hidden="true">·</span>
       <button id="affiliations" aria-haspopup="dialog">Full affiliations <svg><use href="#arrow"/></svg></button>
     </div>
     <div class="resources" aria-label="Research resources">
       <span class="resource inactive" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></svg>Paper <small>Coming Soon</small></span>
       <a class="resource github" href="https://github.com/yuhuan02/NoisyShadow" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)" title="Open the GitHub repository."><img src="assets/github.svg" width="19" height="19" alt="">Code (GitHub)</a>
       <span class="resource inactive" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Model <small>Coming Soon</small></span>
+      <a class="resource cite supplement-link" href="#supplement"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>Supplement</a>
       <a class="resource cite" href="#bibtex"><svg viewBox="0 0 24 24"><path d="M5 18V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12M17 17v4M9 7h6M9 11h4"/></svg>BibTeX</a>
     </div>
     <figure class="teaser" aria-label="Shadow recovery examples" aria-roledescription="carousel">
@@ -75,45 +78,83 @@
   <section id="abstract">
     <div class="reading">
       <h2>Abstract</h2>
-      <p>Large-scale shadow detection datasets such as SBU frequently omit faint or small shadows, although annotated shadows are generally reliable. Iterative label replacement can recover omissions, but requiring substantial overlap between successive masks can preserve false positives on dark objects. SILT uses external non-shadow images on SBU and separate training procedures for clean and noisy annotations.</p>
-      <p>We formulate shadow detection with incomplete annotations as physics-guided asymmetric positive-unlabeled early learning. To rank unmarked pixels, we combine multi-scale predictions from an exponential moving average teacher with a parameter-free gate that evaluates illumination attenuation and texture continuity across candidate boundaries. The ratio of candidate area to annotated shadow area regulates recovery strength online. Four reversible pixel states allow misclassified dark surfaces to return to background supervision. Our single-stage framework integrates in-domain dark-patch augmentation, batchwise masked Soft-BER, and boundary-guided pixelwise early-learning regularization without additional task-specific images or inference branches.</p>
-      <p>With DINOv3 ViT-L/16 and matched multi-scale inference, our method reduces the balanced error rate (BER) on Relabeled SBU from 6.30% to 4.01% relative to binary cross-entropy training (SER 12.23% → 6.08%, NER 0.36% → 1.95%) and matches its 0.64% BER on clean ISTD. In our native-resolution evaluation without CRF postprocessing, our detector achieves the lowest BER on Relabeled SBU, zero-shot UCF (6.13%), and ISTD. With 60% of ISTD training shadow pixels deliberately omitted, BER is 0.85%.</p>
-
-      <figure class="paper-figure" id="fig-1" data-title="Training data requirements">
+      <p>The widely used SBU shadow detection dataset contains substantial annotation noise, with many shadows unannotated. Such incomplete annotations penalize detectors for correctly identifying unmarked shadows. Recovering these omissions is challenging because dark materials often resemble cast shadows, allowing erroneous predictions to accumulate during label correction. To address this problem, we propose a physics-guided asymmetric positive-unlabeled learning framework for shadow detection under noisy supervision. Motivated by the observation that cast shadows attenuate illumination while largely preserving the underlying surface texture, we introduce a cross-boundary verification mechanism to distinguish potential omissions from dark materials. The resulting physical evidence guides adaptive pixel supervision, allowing the detector to recover missing shadows and reverse erroneous corrections as training progresses. The framework further adjusts recovery strength according to the extent of plausible omissions without requiring additional training images or inference branches. Extensive experiments across four benchmarks demonstrate the effectiveness of our approach. On Relabeled SBU, our method recovers 48.42% of the originally unmarked shadow pixels, compared with 17.50% for conventional supervised learning, and achieves a balanced error rate (BER) of 4.01%. Even when 60% of the training shadow pixels are deliberately omitted on ISTD, our method maintains a BER of 0.85%.</p>
+    </div>
+    <div class="wrap duo motivation">
+      <figure class="paper-figure" id="fig-1" data-title="Why shadows go missing" data-number="1">
+        <h3>Why shadows go missing</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/motivation-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/motivation.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="2294" src="assets/previews/motivation.webp?v=3" data-full="assets/figures/motivation.webp?v=3" alt="A pavement shadow with a faint edge that conventional supervision misses">
+        </picture></button>
+        <figcaption><strong>Figure 1.</strong> Conventional training misses part of the soft shadow on the pavement. The texture continues across its edge as the light fades, giving the model evidence to recover it.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-2" data-title="Training data requirements" data-number="2">
         <h3>Training data requirements</h3>
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/motivation-sm.avif">
-          <source type="image/avif" srcset="assets/previews/motivation.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/motivation.webp" data-full="assets/figures/motivation.webp" width="2500" height="1450" alt="MTMT, SILT and our method compared by the extra training images they require">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/training-data-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/training-data.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1624" src="assets/previews/training-data.webp?v=3" data-full="assets/figures/training-data.webp?v=3" alt="Examples of external data used by MTMT and SILT alongside our SBU training example">
         </picture></button>
-        <figcaption><strong>Figure 1.</strong> MTMT-Net adds 3,424 unlabeled images and SILT adds 89 non-shadow images. Our method recovers missing shadows using only the original task-specific training images.</figcaption>
+        <figcaption><strong>Figure 2.</strong> On SBU, MTMT adds 3,424 unlabeled images and SILT adds 89 non-shadow images. Our detector learns from the original training images and masks.</figcaption>
       </figure>
     </div>
   </section>
   <section id="method">
     <div class="wrap">
       <h2>Method</h2>
-      <p class="lead">A shadow darkens a surface while often leaving its texture visible. We use these two cues to decide which unmarked pixels should receive shadow supervision.</p>
-      <figure class="paper-figure" id="fig-2" data-title="Model architecture">
+      <p class="lead">In the original SBU test masks, 9.96% of shadow pixels are missing, while only 0.07% of background pixels are marked as shadow. We treat marked shadows as reliable positives and revisit unmarked pixels throughout training.</p>
+      <figure class="paper-figure" id="fig-3" data-title="Model architecture" data-number="3">
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/framework-sm.avif">
-          <source type="image/avif" srcset="assets/previews/framework.avif">
-          <img decoding="async" loading="lazy" width="2500" height="1172" src="assets/previews/framework.webp" data-full="assets/figures/framework.webp" alt="Framework with a student detector above the teacher, reversible supervision and loss modules">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/framework-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/framework.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1312" src="assets/previews/framework.webp?v=3" data-full="assets/figures/framework.webp?v=3" alt="Student detector, teacher predictions, cross-boundary evidence, four supervision states and training losses">
         </picture></button>
-        <figcaption><strong>Figure 2.</strong> Only the encoder and decoder run at inference. The teacher, boundary checks and label updates operate during training.</figcaption>
+        <figcaption><strong>Figure 3.</strong> At inference, the detector uses the final teacher weights. The teacher updates, boundary checks and label corrections run only during training.</figcaption>
       </figure>
       <div class="steps">
-        <div><h3>Multi-scale teacher</h3><p>The EMA teacher combines whole-image predictions with local crops. Recomputing the prior lets the model withdraw earlier corrections.</p></div>
-        <div><h3>Boundary verification</h3><p>A parameter-free gate checks illumination and texture across each candidate boundary. The ratio of verified to annotated area controls recovery strength.</p></div>
-        <div><h3>Reversible supervision</h3><p>Four pixel states let dark objects return to background supervision. Dark patches from the same batch provide additional negative examples.</p></div>
+        <div><h3>Propose candidates</h3><p>A teacher tracks the moving average of the student weights. It combines a whole-image prediction with four enlarged crops to locate thin shadows without losing scene context.</p></div>
+        <div><h3>Check the boundary</h3><p>We compare a candidate with a ring just outside it. A drop in brightness supports a shadow. A large change in texture weakens that evidence.</p></div>
+        <div><h3>Revise supervision</h3><p>The area of supported candidates relative to marked shadows sets the recovery strength. On each visit, a previous recovery can return to background if its evidence fades.</p></div>
       </div>
-      <p class="figure-ref"><a href="#fig-8">See boundary verification in Figure 8 ↓</a></p>
+      <figure class="paper-figure" id="fig-4" data-title="Cross-boundary verification" data-number="4">
+        <h3>Cross-boundary verification</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/verification-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/verification.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1372" src="assets/previews/verification.webp?v=3" data-full="assets/figures/verification.webp?v=3" alt="An exterior reference ring supplies luminance and texture measurements for a parameter-free boundary score">
+        </picture></button>
+        <figcaption><strong>Figure 4.</strong> The gate estimates illumination outside the shadow and compares log-intensity gradients across the edge. It uses the original colors of the teacher view.</figcaption>
+      </figure>
+      <div class="folds">
+      <details class="extra">
+        <summary>How the four pixel states work</summary>
+        <p>Each pixel receives a target and a training weight. Stronger boundary evidence protects marked shadows when the teacher is uncertain. The model recomputes all four states whenever it sees the image again.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="How the four pixel states work">
+        <table class="plain">
+          <thead><tr><th scope="col">Pixel state</th><th scope="col">Training target</th><th scope="col">Effect</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Marked shadow</th><td>Positive</td><td>Soften only disputed labels</td></tr>
+            <tr><th scope="row">Recovered shadow</th><td>Soft target, 0.72–0.96</td><td>Reward a plausible omission</td></tr>
+            <tr><th scope="row">Uncertain (PU immunity)</th><td>Background</td><td>Reduce the penalty for predicting shadow</td></tr>
+            <tr><th scope="row">Background</th><td>Negative</td><td>Give extra weight to confident dark negatives</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details class="extra">
+        <summary>Recovery strength and training losses</summary>
+        <p>After warm-up, we count unmarked pixels with teacher probability above 0.60 and boundary score at least 0.14. On SBU and ISTD, recovery strength rises from 0 to 1 as the smoothed ratio of candidate area to labeled area grows from 0.015 to 0.080. The ratio can include false positives, so it does not measure the true omission rate.</p><p>Weighted binary cross-entropy (BCE), masked Soft-BER and Dice losses train the detector. Boundary-guided early-learning regularization (ELR) limits drift. Dark patches from other images in the same batch provide background examples.</p>
+
+      </details>
+      </div>
     </div>
   </section>
   <section id="results">
     <div class="wrap">
       <h2>Quantitative Results</h2>
-      <p class="lead">Our model achieves the lowest balanced error rate among the compared methods on all four benchmarks. We apply the SBU model directly to UCF without fine-tuning.</p>
+      <p class="lead">Our detector has the lowest balanced error rate among the methods compared on each benchmark. On Relabeled SBU, it reduces background errors from 4.11% with SILT to 1.95%. The SBU model reaches 6.13% BER on UCF without fine-tuning.</p>
       <div class="switch" role="group" aria-label="Error metric">
         <button aria-pressed="true">BER</button><button aria-pressed="false">SER</button><button aria-pressed="false">NER</button>
       </div>
@@ -137,86 +178,118 @@
           </tbody>
         </table>
       </div>
-      <p class="note">Lower is better. Bold marks the lowest error per dataset. A dash indicates an unreported score. We evaluate at native resolution with symmetric multi-scale inference and no CRF.</p>
+      <p class="note">BER averages the missed-shadow rate (SER) and the false-positive rate on background pixels (NER). Bold marks the lowest error in each column. A dash indicates an unreported score. We evaluate our model at native resolution with symmetric multi-scale inference and a 0.50 threshold.</p>
+      <p class="figure-ref"><a href="#protocol">Evaluation protocol and runtime ↓</a> <a href="#stability">Three-seed results ↓</a></p>
     </div>
   </section>
   <section id="visuals">
     <div class="wrap">
       <h2>Qualitative Results</h2>
-      <p class="lead">Compare the predicted masks against the ground truth for two scenes from each dataset.</p>
-      <figure class="paper-figure" id="fig-3" data-title="Qualitative comparison">
+      <p class="lead">Compare white shadow regions with the ground truth in the last column. Select any figure to zoom in.</p>
+      <figure class="paper-figure" id="fig-5" data-title="Qualitative comparison" data-number="5">
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/comparison-sm.avif">
-          <source type="image/avif" srcset="assets/previews/comparison.avif">
-          <img decoding="async" loading="lazy" src="assets/previews/comparison.webp" data-full="assets/figures/comparison.webp" width="2500" height="1197" alt="Input, seven competing detectors, our predictions and ground truth across six scenes">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/comparison-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/comparison.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1340" src="assets/previews/comparison.webp?v=3" data-full="assets/figures/comparison.webp?v=3" alt="Six scenes with predicted masks from seven competing detectors, our model and the ground truth">
         </picture></button>
-        <figcaption><strong>Figure 3.</strong> From top to bottom, the rows show Relabeled SBU, ISTD and CUHK-Shadow. White pixels indicate shadow.</figcaption>
+        <figcaption><strong>Figure 5.</strong> Each pair of rows comes from one benchmark, in order from Relabeled SBU to ISTD and CUHK-Shadow. Look for false positives on dark façades and gaps in the building shadows.</figcaption>
       </figure>
-      <figure class="paper-figure" id="fig-4" data-title="Training dynamics">
-        <h3>Training dynamics</h3>
-        <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/training-dynamics-sm.avif">
-          <source type="image/avif" srcset="assets/previews/training-dynamics.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/training-dynamics.webp" data-full="assets/figures/training-dynamics.webp" width="2600" height="1042" alt="Non-shadow errors over 12 epochs and the online recovery strength on noisy SBU and clean ISTD">
-        </picture></button>
-        <figcaption><strong>Figure 4.</strong> Left, the 12-epoch study tracks non-shadow error and final single-scale BER on Relabeled SBU. Right, the 25-epoch runs show how the same controller adapts recovery strength to SBU and ISTD.</figcaption>
-      </figure>
-      <figure class="paper-figure recovery" id="fig-5" data-title="Recovery of omitted shadows">
-        <h3>Where do the recovered pixels come from?</h3>
-        <button class="zoom"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/recovery-sm.avif">
-          <source type="image/avif" srcset="assets/previews/recovery.avif">
-          <img decoding="async" loading="lazy" src="assets/previews/recovery.webp" data-full="assets/figures/recovery.webp" width="2500" height="1952" alt="Crops comparing dilation, a lower BCE threshold and our model on four examples">
-        </picture></button>
-        <figcaption><strong>Figure 5.</strong> Numbers show recall on omitted shadow pixels. In the last row, lowering the BCE threshold recovers more of the tire shadow than our model does.</figcaption>
-      </figure>
+      <p class="figure-ref"><a href="#fig-S1">See four zero-shot UCF examples in Figure S1 ↓</a></p>
     </div>
   </section>
   <section id="ablations">
     <div class="wrap">
       <h2>Ablation Studies</h2>
-      <p class="lead">On Relabeled SBU, removing the boundary gate increases recall on omitted pixels but also raises the non-shadow error rate from 1.95% to 4.17%.</p>
-      <div class="scroll" tabindex="0" aria-label="Ablation table with horizontally scrollable columns">
-        <table>
-          <thead><tr><th scope="col">Setting</th><th scope="col">BER ↓</th><th scope="col">NER ↓</th><th scope="col">IoU ↑</th><th scope="col"><span class="long">Omitted recall ↑</span><abbr class="short" title="Omitted recall ↑">Recall ↑</abbr></th></tr></thead>
+      <p class="lead">Removing the boundary gate recovers more missing shadows, but background errors more than double. Removing Soft-BER has the opposite effect, reducing omitted-shadow recall by 12.01 percentage points.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Component ablation on Relabeled SBU">
+        <table class="highlight">
+          <thead><tr><th scope="col">Removed component</th><th scope="col">Δ BER ↓</th><th scope="col">Δ NER ↓</th><th scope="col">Δ Recall ↑</th></tr></thead>
           <tbody>
-            <tr><th scope="row">BCE</th><td>6.30</td><td>0.36</td><td>86.64</td><td>17.50</td></tr>
-            <tr><th scope="row">Without boundary gate</th><td>4.66</td><td>4.17</td><td>82.38</td><td>54.77</td></tr>
-            <tr><th scope="row">Without dark negatives</th><td>3.91</td><td>2.27</td><td>87.25</td><td>52.16</td></tr>
-            <tr><th scope="row">Without gate and dark negatives</th><td>4.59</td><td>4.41</td><td>82.10</td><td>57.68</td></tr>
-            <tr><th scope="row">Without pixel ELR</th><td>3.81</td><td>2.52</td><td>86.96</td><td>56.91</td></tr>
-            <tr><th scope="row">Without Soft-BER</th><td>4.54</td><td>1.16</td><td>88.36</td><td>36.41</td></tr>
-            <tr><th scope="row">Full model</th><td>4.01</td><td>1.95</td><td>87.72</td><td>48.42</td></tr>
+            <tr><th scope="row">Boundary gate</th><td>+0.65</td><td>+2.22</td><td>+6.35</td></tr>
+            <tr><th scope="row">Dark negatives</th><td>−0.10</td><td>+0.32</td><td>+3.74</td></tr>
+            <tr><th scope="row">Gate and dark negatives</th><td>+0.58</td><td>+2.46</td><td>+9.26</td></tr>
+            <tr><th scope="row">Boundary-guided ELR</th><td>−0.20</td><td>+0.57</td><td>+8.49</td></tr>
+            <tr><th scope="row">Soft-BER</th><td>+0.53</td><td>−0.79</td><td>−12.01</td></tr>
+            <tr><th scope="row">Full model (absolute)</th><td>4.01%</td><td>1.95%</td><td>48.42%</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">All values are percentages under the 25-epoch schedule with multi-scale inference. Omitted recall measures recovery of shadow pixels present only in the revised masks.</p>
-      <figure class="paper-figure" id="fig-6" data-title="Separating shadows from dark backgrounds">
-        <h3>Separating shadows from dark backgrounds</h3>
+      <p class="note">Changes are in percentage points relative to the full model on Relabeled SBU (25 epochs, multi-scale inference). Recall measures recovery of shadows missing from the original masks. Removing ELR lowers BER here but raises UCF BER from 6.13% to 6.59%.</p>
+      <figure class="paper-figure" id="fig-6" data-title="Can label corrections be reversed?" data-number="6">
+        <h3>Can label corrections be reversed?</h3>
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/tsne-sm.avif">
-          <source type="image/avif" srcset="assets/previews/tsne.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/tsne.webp" data-full="assets/figures/tsne.webp" width="2600" height="833" alt="Five t-SNE plots for labeled shadows, omitted shadows, dark backgrounds and bright backgrounds">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/training-dynamics-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/training-dynamics.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1122" src="assets/previews/training-dynamics.webp?v=3" data-full="assets/figures/training-dynamics.webp?v=3" alt="Non-shadow error over 12 epochs and recovery strength on noisy SBU and clean ISTD">
         </picture></button>
-        <figcaption><strong>Figure 6.</strong> With weighted BCE, the cosine similarity between omitted shadows and dark backgrounds is 0.72. It falls to −0.03 with the full model and rises to 0.41 when Soft-BER is removed.</figcaption>
+        <figcaption><strong>Figure 6.</strong> In the 12-epoch study, adding the gate and dark negatives lowers final BER from 5.09% to 4.32%. In the 25-epoch runs, recovery stays high on SBU and falls close to zero on ISTD.</figcaption>
       </figure>
-      <figure class="paper-figure" id="fig-7" data-title="Evidence at shadow boundaries">
-        <h3>Evidence at shadow boundaries</h3>
+      <div class="folds">
+      <details class="extra">
+        <summary>Training strategies on SBU and transfer to UCF</summary>
+        <p>We report error rates (%) after 12 epochs on SBU with single-scale inference. The full model misses slightly more shadows on Relabeled SBU than the variant without the gate and dark negatives (DN), but it cuts the background error from 4.67% to 2.07%.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Training strategies, error rates in percent">
+          <table class="highlight">
+            <thead><tr><th scope="col">Strategy</th><th scope="col">ReSBU BER</th><th scope="col">SER</th><th scope="col">NER</th><th scope="col">UCF BER</th><th scope="col">SER</th><th scope="col">NER</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">BCE</th><td>6.26</td><td>12.05</td><td>0.48</td><td>6.66</td><td>10.13</td><td>3.18</td></tr>
+              <tr><th scope="row">SILT-Cond95</th><td>10.81</td><td>14.52</td><td>7.10</td><td>8.10</td><td>7.40</td><td>8.80</td></tr>
+              <tr><th scope="row">Without gate and DN</th><td>5.09</td><td>5.51</td><td>4.67</td><td>6.79</td><td>3.83</td><td>9.74</td></tr>
+              <tr><th scope="row">Full model</th><td>4.32</td><td>6.58</td><td>2.07</td><td>6.23</td><td>5.06</td><td>7.40</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details class="extra">
+        <summary>Replaying the same teacher predictions on ISTD</summary>
+        <p>With 40% of training shadows omitted, all three rules start with the same 6.52 million false positives at epoch 2. We replay identical teacher predictions at epochs 5 and 8. The soft prior removes 21.26% of the original errors while keeping 99.94% of correctly recovered pixels.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Replaying the same teacher predictions on ISTD">
+        <table class="highlight">
+          <thead><tr><th scope="col">Rule</th><th scope="col">False positives at epoch 8</th><th scope="col">Errors revoked</th><th scope="col">Recoveries retained</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Hard-Union</th><td>7.12 M</td><td>0.00%</td><td>100.00%</td></tr>
+            <tr><th scope="row">SILT-Cond95</th><td>5.53 M</td><td>22.95%</td><td>99.92%</td></tr>
+            <tr><th scope="row">EMA soft prior</th><td>5.69 M</td><td>21.26%</td><td>99.94%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      </div>
+      <figure class="paper-figure" id="fig-7" data-title="Which shadows come back?" data-number="7">
+        <h3>Which shadows come back?</h3>
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundary-analysis-sm.avif">
-          <source type="image/avif" srcset="assets/previews/boundary-analysis.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/boundary-analysis.webp" data-full="assets/figures/boundary-analysis.webp" width="2600" height="826" alt="Score distributions for true and false shadows, ROC curves and pixel error by distance to the boundary">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/recovery-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/recovery.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="2186" src="assets/previews/recovery.webp?v=3" data-full="assets/figures/recovery.webp?v=3" alt="Four crops comparing mask dilation, a lower BCE threshold and our predictions">
         </picture></button>
-        <figcaption><strong>Figure 7.</strong> The unclipped boundary score reaches an AUROC of 0.814 across 2,062 components. The right panel shows how pixel errors vary with distance from the true shadow boundary.</figcaption>
+        <figcaption><strong>Figure 7.</strong> At matched background error, our model recovers 24.14% of pixels in wholly missing shadow regions, compared with 19.61% for a lower BCE threshold and 6.55% for dilation. Lowering the threshold works better on the tire in the last row.</figcaption>
       </figure>
-      <figure class="paper-figure" id="fig-8" data-title="Boundary verification">
-        <h3>Boundary verification</h3>
+      <figure class="paper-figure" id="fig-8" data-title="Shadows and dark materials in feature space" data-number="8">
+        <h3>Shadows and dark materials in feature space</h3>
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundaries-sm.avif">
-          <source type="image/avif" srcset="assets/previews/boundaries.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/boundaries.webp" data-full="assets/figures/boundaries.webp" width="2500" height="1070" alt="Noisy SBU masks, ungated priors, boundary scores, calibrated targets and clean masks for three scenes">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/tsne-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/tsne.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="897" src="assets/previews/tsne.webp?v=3" data-full="assets/figures/tsne.webp?v=3" alt="Five t-SNE plots distinguish labeled shadows, omitted shadows, dark backgrounds and bright backgrounds">
         </picture></button>
-        <figcaption><strong>Figure 8.</strong> Green marks recovered shadow pixels. Orange marks pixels protected from negative supervision. Red marks candidates blocked by the boundary gate.</figcaption>
+        <figcaption><strong>Figure 8.</strong> The cosine similarity between omitted shadows and dark backgrounds falls from 0.72 with BCE to −0.03 with our model. Without Soft-BER it rises to 0.41. These values use the original feature vectors.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-9" data-title="What does the boundary tell us?" data-number="9">
+        <h3>What does the boundary tell us?</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundary-analysis-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/boundary-analysis.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="923" src="assets/previews/boundary-analysis.webp?v=3" data-full="assets/figures/boundary-analysis.webp?v=3" alt="Component score distributions, ROC curves and error by distance from the shadow edge">
+        </picture></button>
+        <figcaption><strong>Figure 9.</strong> Across 4,651 unmarked components, the boundary score separates omitted shadows from false positives with an AUROC of 0.772, compared with 0.401 for detector confidence. Attenuation alone reaches 0.776.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-10" data-title="Which candidates pass the gate?" data-number="10">
+        <h3>Which candidates pass the gate?</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/boundaries-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/boundaries.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1656" src="assets/previews/boundaries.webp?v=3" data-full="assets/figures/boundaries.webp?v=3" alt="An aerial scene and a beach scene with recovered pixels in green, blocked candidates in red and revised masks at right">
+        </picture></button>
+        <figcaption><strong>Figure 10.</strong> In the aerial scene the gate recovers 82.9% of omitted shadow pixels. On the beach it removes 90.3% of false positives between cast shadows. Green marks recoveries and red marks rejections.</figcaption>
       </figure>
       <div class="stress">
         <div><h3>Robustness to missing labels</h3><p>We deliberately remove shadow pixels from the ISTD training masks and keep the test set unchanged. With 60% target omission, weighted BCE reaches 20.60% BER. Our method reaches <strong>0.85%</strong>.</p><p class="note">Separate 12-epoch experiment with single-scale inference.</p></div>
@@ -229,14 +302,166 @@
           <div class="axis">BER (%) by target omission rate</div>
         </div>
       </div>
-      <figure class="paper-figure" id="fig-9" data-title="Response to synthetic omissions">
+
+      <figure class="paper-figure" id="fig-11" data-title="Response to synthetic omissions" data-number="11">
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/noise-robustness-sm.avif">
-          <source type="image/avif" srcset="assets/previews/noise-robustness.avif">
-          <img loading="lazy" decoding="async" src="assets/previews/noise-robustness.webp" data-full="assets/figures/noise-robustness.webp" width="2600" height="2091" alt="ISTD test errors, candidate ratios and recovery strengths at seven levels of synthetic omission">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/noise-robustness-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/noise-robustness.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="2252" src="assets/previews/noise-robustness.webp?v=3" data-full="assets/figures/noise-robustness.webp?v=3" alt="ISTD test errors, candidate ratios and recovery strength at seven measured omission rates">
         </picture></button>
-        <figcaption><strong>Figure 9.</strong> The upper panel compares test errors across seven omission rates. The lower panel shows the final candidate ratio and recovery strength. The horizontal axis uses measured omission rates, which can differ from the target rates above.</figcaption>
+        <figcaption><strong>Figure 11.</strong> Recovery reaches its maximum at 9.92% measured omission. The horizontal axis shows the fraction actually removed, which can differ from the target above.</figcaption>
       </figure>
+    </div>
+  </section>
+  <section id="application">
+    <div class="wrap">
+      <h2>Aerial Imagery and Failure Cases</h2>
+      <p class="lead">On AISD, weighted BCE has a slight advantage with the original masks (3.51% vs. 3.77% BER). With 40% target omission, our detector reduces BER from 15.59% to 4.47% by recovering building shadows across different surfaces.</p>
+      <div class="duo">
+      <figure class="paper-figure" id="fig-12" data-title="Building shadows on AISD" data-number="12">
+        <h3>Building shadows on AISD</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/aerial-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/aerial.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1645" src="assets/previews/aerial.webp?v=3" data-full="assets/figures/aerial.webp?v=3" alt="Aerial images from Vienna and Chicago with BCE masks, our predictions and ground truth">
+        </picture></button>
+        <figcaption><strong>Figure 12.</strong> The model recovers narrow courtyard shadows in Vienna and larger building shadows in Chicago. SER falls from 30.33% to 5.34%, while NER rises from 0.85% to 3.60%.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-13" data-title="Failure cases on Relabeled SBU" data-number="13">
+        <h3>Failure cases on Relabeled SBU</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/failures-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/failures.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1554" src="assets/previews/failures.webp?v=3" data-full="assets/figures/failures.webp?v=3" alt="Error maps of a dark drill housing and diffuse tree shadows">
+        </picture></button>
+        <figcaption><strong>Figure 13.</strong> The dark drill housing produces a false positive (red). Diffuse branch shadows have weak edges and go undetected (blue). A large dark object can also inflate the estimated recovery strength.</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+  <section id="supplement">
+    <div class="wrap">
+      <h2>Supplementary Results</h2>
+      <p class="lead">How much can a lower threshold recover? We tested all 255 nonzero cutoffs on saved 8-bit predictions. The benchmark results use the same fixed threshold of 0.50 on every dataset.</p>
+      <figure class="paper-figure" id="fig-14" data-title="Threshold sensitivity" data-number="14">
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/thresholds-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/thresholds.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="963" src="assets/previews/thresholds.webp?v=3" data-full="assets/figures/thresholds.webp?v=3" alt="Shadow versus non-shadow errors on Relabeled SBU and UCF with the default threshold and BCE minimum marked">
+        </picture></button>
+        <figcaption><strong>Figure 14.</strong> At its best test threshold, BCE reaches 4.42% BER on Relabeled SBU. On UCF, its minimum is 5.90%, compared with 6.07% for our method. These sweeps measure sensitivity only.</figcaption>
+      </figure>
+      <figure class="paper-figure" id="fig-S1" data-title="Zero-shot transfer to UCF" data-number="S1">
+        <h3>Zero-shot transfer to UCF</h3>
+        <button class="zoom diagram"><picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/ucf-sm.avif?v=3">
+          <source type="image/avif" srcset="assets/previews/ucf.avif?v=3">
+          <img loading="lazy" decoding="async" width="2800" height="1064" src="assets/previews/ucf.webp?v=3" data-full="assets/figures/ucf.webp?v=3" alt="Four UCF scenes with predicted masks from seven SBU-trained detectors and ground truth">
+        </picture></button>
+        <figcaption><strong>Figure S1.</strong> All models use SBU weights without fine-tuning. Compare the masks around parked vehicles, vegetation and the buildings bordering the plaza.</figcaption>
+      </figure>
+      <div class="folds supplement">
+      <details class="extra">
+        <summary>Training schedule and dataset splits</summary>
+        <p>We train a DINOv3 ViT-L/16 encoder and DPT-style decoder (311.36M parameters) on one RTX 4090 with mixed precision, 512 × 512 inputs and batches of eight. On SBU and ISTD, AdamW starts at 0.00011 for the decoder and 12% of that rate for the encoder. The teacher refreshes the multi-scale prior at epochs 2, 6, 12 and 18.</p><p>CUHK-Shadow uses the live teacher alone, keeps marked positives and sets the recovery scale to zero. We reserve 1,050 images for validation. UCF uses the SBU model directly.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Training schedule and dataset splits">
+        <table class="plain">
+          <thead><tr><th scope="col">Dataset</th><th scope="col">Train</th><th scope="col">Test</th><th scope="col">Epochs</th><th scope="col">Training time</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">SBU</th><td>4,089</td><td>638 relabeled</td><td>25</td><td>2.2 h</td></tr>
+            <tr><th scope="row">ISTD</th><td>1,330</td><td>540</td><td>25</td><td>0.8 h</td></tr>
+            <tr><th scope="row">CUHK-Shadow</th><td>7,350</td><td>2,100</td><td>15</td><td>2.4 h</td></tr>
+            <tr><th scope="row">UCF</th><td>–</td><td>110</td><td>–</td><td>–</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details id="protocol" class="extra">
+        <summary>Inference protocol and runtime</summary>
+        <p>Single-scale inference uses one 512 × 512 view. Symmetric multi-scale inference (Sym-MS) combines six global views at 448, 512 and 640 pixels with flips (55% weight) and four enlarged quadrants (45%). We restore native resolution before thresholding and use no CRF.</p><p>Runtime was measured on one RTX 4090. Here BER (%) uses floating-point predictions. Saving predictions as 8-bit images for the main comparison changes these scores by at most 0.01 percentage points.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Inference protocol and runtime">
+        <table class="highlight">
+          <thead><tr><th scope="col">Protocol</th><th scope="col">Views</th><th scope="col">ms/image</th><th scope="col">FPS</th><th scope="col">ReSBU</th><th scope="col">UCF</th><th scope="col">ISTD</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Single scale</th><td>1</td><td>20.5</td><td>48.8</td><td>4.29</td><td>6.18</td><td>0.63</td></tr>
+            <tr><th scope="row">Three scales</th><td>3</td><td>65.3</td><td>15.3</td><td>4.26</td><td>6.15</td><td>0.61</td></tr>
+            <tr><th scope="row">With flips</th><td>6</td><td>123.8</td><td>8.1</td><td>4.26</td><td>6.20</td><td>0.60</td></tr>
+            <tr><th scope="row">Sym-MS</th><td>10</td><td>180.6</td><td>5.5</td><td>4.02</td><td>6.14</td><td>0.63</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details id="stability" class="extra">
+        <summary>Three-seed stability</summary>
+        <p>We repeat training with seeds 42, 1024 and 2026. The table reports the mean and standard deviation of each error rate (%) with Sym-MS. UCF has the largest variation in BER.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Three-seed stability">
+        <table class="plain">
+          <thead><tr><th scope="col">Benchmark</th><th scope="col">BER ↓</th><th scope="col">SER ↓</th><th scope="col">NER ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Relabeled SBU</th><td>4.00 ± 0.01</td><td>6.14 ± 0.08</td><td>1.87 ± 0.09</td></tr>
+            <tr><th scope="row">UCF</th><td>6.11 ± 0.10</td><td>5.16 ± 0.13</td><td>7.06 ± 0.17</td></tr>
+            <tr><th scope="row">ISTD</th><td>0.64 ± 0.02</td><td>0.73 ± 0.05</td><td>0.54 ± 0.03</td></tr>
+            <tr><th scope="row">CUHK-Shadow</th><td>6.80 ± 0.04</td><td>6.91 ± 0.08</td><td>6.70 ± 0.16</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details class="extra">
+        <summary>Uncertainty across test images</summary>
+        <p>We draw 10,000 bootstrap samples per dataset, resampling the same test images for both methods. Each entry gives the difference in BER (ours minus comparator, percentage points) and a 95% bootstrap interval. Negative values favor our method. The interval against SILT spans zero on Relabeled SBU. On UCF, only the interval against SILT excludes zero.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Uncertainty across test images">
+        <table class="plain">
+          <thead><tr><th scope="col">Comparator</th><th scope="col">Relabeled SBU (638)</th><th scope="col">UCF (110)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">BCE</th><td>−2.28 [−2.61, −1.98]</td><td>−0.38 [−1.15, +0.32]</td></tr>
+            <tr><th scope="row">SVL</th><td>−1.89 [−2.20, −1.60]</td><td>−0.28 [−1.28, +0.95]</td></tr>
+            <tr><th scope="row">ShadowAdapter</th><td>−1.12 [−1.38, −0.87]</td><td>−0.07 [−1.07, +1.03]</td></tr>
+            <tr><th scope="row">SILT</th><td>−0.18 [−0.50, +0.17]</td><td>−1.23 [−1.85, −0.62]</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details class="extra">
+        <summary>CUHK-Shadow by subset</summary>
+        <p>Across 2,100 test images, the three-seed mean BER ranges from 3.56% on USR to 7.82% on ADE. All values are percentages under Sym-MS.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="CUHK-Shadow by subset">
+        <table class="highlight">
+          <thead><tr><th scope="col">Subset</th><th scope="col">Images</th><th scope="col">BER ↓</th><th scope="col">SER ↓</th><th scope="col">NER ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">ADE</th><td>226</td><td>7.82 ± 0.10</td><td>7.63 ± 0.09</td><td>8.01 ± 0.24</td></tr>
+            <tr><th scope="row">KITTI</th><td>555</td><td>6.91 ± 0.01</td><td>5.80 ± 0.15</td><td>8.01 ± 0.15</td></tr>
+            <tr><th scope="row">MAP</th><td>319</td><td>7.46 ± 0.11</td><td>7.75 ± 0.13</td><td>7.17 ± 0.20</td></tr>
+            <tr><th scope="row">USR</th><td>489</td><td>3.56 ± 0.09</td><td>5.39 ± 0.16</td><td>1.73 ± 0.03</td></tr>
+            <tr><th scope="row">WEB</th><td>511</td><td>6.61 ± 0.02</td><td>8.52 ± 0.05</td><td>4.71 ± 0.08</td></tr>
+            <tr><th scope="row">All</th><td>2,100</td><td>6.80 ± 0.04</td><td>6.91 ± 0.08</td><td>6.70 ± 0.16</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      <details class="extra">
+        <summary>Boundary score and pixel selection</summary>
+        <p>On unmarked SBU candidates above 0.45 confidence, the gate removes 51.78% of false-positive pixels. Precision rises from 27.35% to 35.79%, while true positives fall from 2.30 to 1.64 million. Adding texture to attenuation changes precision after ranking from 35.95% to 36.01% at maximum recovery strength.</p>
+
+      </details>
+      <details class="extra">
+        <summary>Synthetic omissions and recovery strength</summary>
+        <p>We delete whole shadows or contiguous regions from the ISTD training masks and leave the test masks intact. The table reports error rates (%) after 12 epochs with single-scale inference. At 40% omission, fixed strength 0.5 gives 0.76% BER versus 0.90% for online control. On Relabeled SBU under the 25-epoch schedule, that fixed setting raises BER from 4.01% to 4.52%.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Synthetic omissions and recovery strength">
+        <table class="plain">
+          <thead><tr><th scope="col">Target</th><th scope="col">Measured</th><th scope="col">Strength</th><th scope="col">SER ↓</th><th scope="col">NER ↓</th><th scope="col">BER ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0%</th><td>0.00%</td><td>0.041</td><td>0.65</td><td>0.67</td><td>0.66</td></tr>
+            <tr><th scope="row">2%</th><td>0.30%</td><td>0.082</td><td>0.68</td><td>0.66</td><td>0.67</td></tr>
+            <tr><th scope="row">5%</th><td>1.81%</td><td>0.286</td><td>0.61</td><td>0.75</td><td>0.68</td></tr>
+            <tr><th scope="row">10%</th><td>9.92%</td><td>1.000</td><td>0.34</td><td>1.28</td><td>0.81</td></tr>
+            <tr><th scope="row">20%</th><td>19.98%</td><td>1.000</td><td>0.34</td><td>1.33</td><td>0.83</td></tr>
+            <tr><th scope="row">40%</th><td>40.00%</td><td>1.000</td><td>0.29</td><td>1.52</td><td>0.90</td></tr>
+            <tr><th scope="row">60%</th><td>60.02%</td><td>1.000</td><td>0.45</td><td>1.25</td><td>0.85</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </details>
+      </div>
     </div>
   </section>
   <section id="bibtex">
@@ -252,7 +477,8 @@
     <dt>Yuhuan Qi</dt><dd>HDU-ITMO Joint Institute, Hangzhou Dianzi University</dd>
     <dt>Chiyue Zhang</dt><dd>College of Electronics and Information, Hangzhou Dianzi University</dd>
     <dt>Wen Wu · Corresponding author</dt><dd>School of Computer Science and Technology, Zhejiang University of Water Resources and Electric Power</dd>
-    <dt>Xiantao Wu and Xiaodiao Chen</dt><dd>School of Computer Science and Technology, Hangzhou Dianzi University</dd>
+    <dt>Xiantao Wu</dt><dd>School of Computer Science and Technology, Hangzhou Dianzi University</dd>
+    <dt>Xiaodiao Chen · Corresponding author</dt><dd>School of Computer Science and Technology, Hangzhou Dianzi University</dd>
   </dl>
   <p>Hangzhou, China</p>
 </dialog>

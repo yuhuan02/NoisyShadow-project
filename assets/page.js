@@ -41,7 +41,16 @@ window.addEventListener('scroll', highlightSection, {passive:true});
 window.addEventListener('resize', highlightSection);
 highlightSection();
 
-// Source panels from the motivation and boundary verification figures.
+// Open linked supplementary tables before the browser scrolls to them.
+function revealDetails(hash) {
+  const target = document.getElementById(hash.slice(1));
+  if (target?.tagName === 'DETAILS') target.open = true;
+}
+all('.figure-ref a').forEach(link => link.addEventListener('click', () => revealDetails(link.hash)));
+window.addEventListener('hashchange', () => revealDetails(location.hash));
+revealDetails(location.hash);
+
+// Examples of recovered shadows.
 const examples = [
   ['Two people casting shadows on grass', one('.teaser figcaption').innerHTML],
   ['A dog on pavement', 'The mask leaves most of the dog unmarked. <b class="green">Green</b> shows the shadow pixels recovered on its body.'],
@@ -187,7 +196,7 @@ function openImage(image, index) {
   controls.hidden = index < 0;
   if (index >= 0) {
     controls.querySelector('span').textContent =
-      'Figure ' + (index+1) + ' / ' + paperFigures.length + ' · ' + paperFigures[index].dataset.title;
+      'Figure ' + paperFigures[index].dataset.number + ' · ' + paperFigures[index].dataset.title;
   }
   setZoom(false);
   resetView();
