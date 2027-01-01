@@ -6,7 +6,7 @@
   <title>NoisyShadow · When Labels Fail, Physics Guides: Shadow Detection from Noisy Supervision</title>
   <meta name="description" content="NoisyShadow recovers missing shadow labels by checking illumination and texture across boundaries. Explore the method, benchmark results and supplementary experiments.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="assets/style.css?v=4">
+  <link rel="stylesheet" href="assets/style.css?v=5">
   <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css?v=4">
   <script defer src="assets/page.js?v=4"></script>
 </head>
@@ -55,6 +55,28 @@
       <span class="resource inactive" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Model <small>Coming Soon</small></span>
       <a class="resource cite supplement-link" href="#supplement"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>Supplement</a>
       <a class="resource cite" href="#bibtex"><svg viewBox="0 0 24 24"><path d="M5 18V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12M17 17v4M9 7h6M9 11h4"/></svg>BibTeX</a>
+    </div>
+    <div class="highlights" role="group" aria-label="Key results">
+      <a href="#ablations">
+        <strong>48.42%</strong>
+        <span>Omitted shadow recall</span>
+        <small>2.77× BCE on SBU</small>
+      </a>
+      <a href="#results">
+        <strong>4.01%</strong>
+        <span>Balanced error rate</span>
+        <small>Relabeled SBU</small>
+      </a>
+      <a href="#omission-test">
+        <strong>0.85%</strong>
+        <span>BER at 60% omission</span>
+        <small>ISTD · 20.60% with BCE</small>
+      </a>
+      <a href="#fig-2">
+        <strong>0</strong>
+        <span>Extra training images</span>
+        <small>Original SBU images only</small>
+      </a>
     </div>
     <figure class="teaser" aria-label="Shadow recovery examples" aria-roledescription="carousel">
       <div class="comparison">
@@ -291,7 +313,7 @@
         </picture></button>
         <figcaption><strong>Figure 10.</strong> In the aerial scene the gate recovers 82.9% of omitted shadow pixels. On the beach it removes 90.3% of false positives between cast shadows. Green marks recoveries and red marks rejections.</figcaption>
       </figure>
-      <div class="stress">
+      <div class="stress" id="omission-test">
         <div><h3>Robustness to missing labels</h3><p>We deliberately remove shadow pixels from the ISTD training masks and keep the test set unchanged. With 60% target omission, weighted BCE reaches 20.60% BER. Our method reaches <strong>0.85%</strong>.</p><p class="note">Separate 12-epoch experiment with single-scale inference.</p></div>
         <div class="chart" aria-label="ISTD balanced error rates">
           <div class="legend"><span>Weighted BCE</span><span>Ours</span></div>
