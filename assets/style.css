@@ -55,6 +55,7 @@ sup{font-size:.65em;color:var(--blue);font-weight:650;vertical-align:super;line-
 .zoom{display:block;position:relative;cursor:zoom-in;width:100%;border-radius:10px;overflow:hidden}
 .zoom picture{display:block}
 .zoom img{width:100%}
+img.bottom-up{transform:scaleY(-1)}
 .triptych img{aspect-ratio:533/400;object-fit:contain;background:#f3f5f9}
 .zoom .enlarge{display:grid;place-items:center;position:absolute;top:9px;right:9px;background:#fffffff0;color:var(--ink);width:32px;height:32px;border-radius:50%;box-shadow:0 1px 6px #101d3222;opacity:0;transition:opacity .16s}
 .zoom:hover .enlarge,.zoom:focus-visible .enlarge{opacity:1}

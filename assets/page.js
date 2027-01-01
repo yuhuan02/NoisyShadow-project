@@ -75,6 +75,8 @@ function selectExample(i) {
     const active = img.closest('picture') || img;
     const replacement = current === 0 ? firstExample[j] : new Image();
     if (current !== 0) {
+      // The three panels in each of examples 2–4 are stored bottom-up.
+      if ([1, 2, 3].includes(current)) replacement.classList.add("bottom-up");
       replacement.width = 533;
       replacement.height = 400;
       replacement.alt = description + ['',' — original annotation',' — recovered shadows'][j];
@@ -169,8 +171,9 @@ function setZoom(active) {
 zoomControl.onclick = () => setZoom(!viewport.classList.contains('large'));
 viewport.onclick = event => {
   if (event.target !== enlarged) return;
-  const x = event.offsetX / enlarged.width;
-  const y = event.offsetY / enlarged.height;
+  const rect = enlarged.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
   zoomControl.click();
   viewport.scrollTo(x*enlarged.width - viewport.clientWidth/2, y*enlarged.height - viewport.clientHeight/2);
 };
