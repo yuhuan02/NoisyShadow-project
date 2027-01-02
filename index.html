@@ -7,7 +7,7 @@
   <meta name="description" content="NoisyShadow recovers missing shadow labels by checking illumination and texture across boundaries. Explore the method, benchmark results and supplementary experiments.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="assets/style.css?v=5">
-  <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css?v=4">
+  <link rel="stylesheet" media="print" id="placeholders" fetchpriority="low" href="assets/previews/placeholders.css?v=5">
   <script defer src="assets/page.js?v=4"></script>
 </head>
 <body id="top">
@@ -129,9 +129,9 @@
       <p class="lead">In the original SBU test masks, 9.96% of shadow pixels are missing, while only 0.07% of background pixels are marked as shadow. We treat marked shadows as reliable positives and revisit unmarked pixels throughout training.</p>
       <figure class="paper-figure" id="fig-3" data-title="Model architecture" data-number="3">
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/framework-sm.avif?v=4">
-          <source type="image/avif" srcset="assets/previews/framework.avif?v=4">
-          <img loading="lazy" decoding="async" width="2800" height="1511" src="assets/previews/framework.webp?v=4" data-full="assets/figures/framework.webp?v=4" alt="Shadow detector with dark negative pasting, reversible shadow priors, cross-boundary verification, adaptive pixel supervision and boundary-guided losses">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/framework-sm.avif?v=5">
+          <source type="image/avif" srcset="assets/previews/framework.avif?v=5">
+          <img loading="lazy" decoding="async" width="2800" height="1511" src="assets/previews/framework.webp?v=5" data-full="assets/figures/framework.webp?v=5" alt="Shadow detector with dark negative pasting, reversible shadow priors, cross-boundary verification, adaptive pixel supervision and boundary-guided losses">
         </picture></button>
         <figcaption><strong>Figure 3.</strong> At inference, the detector uses the final teacher weights. The teacher updates, boundary checks and label corrections run only during training.</figcaption>
       </figure>
@@ -143,9 +143,9 @@
       <figure class="paper-figure" id="fig-4" data-title="Cross-boundary verification" data-number="4">
         <h3>Cross-boundary verification</h3>
         <button class="zoom diagram"><picture>
-          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/verification-sm.avif?v=3">
-          <source type="image/avif" srcset="assets/previews/verification.avif?v=3">
-          <img loading="lazy" decoding="async" width="2800" height="1372" src="assets/previews/verification.webp?v=3" data-full="assets/figures/verification.webp?v=3" alt="An exterior reference ring supplies luminance and texture measurements for a parameter-free boundary score">
+          <source type="image/avif" media="(max-width: 680px)" srcset="assets/previews/verification-sm.avif?v=4">
+          <source type="image/avif" srcset="assets/previews/verification.avif?v=4">
+          <img loading="lazy" decoding="async" width="2800" height="1372" src="assets/previews/verification.webp?v=4" data-full="assets/figures/verification.webp?v=4" alt="An exterior reference ring supplies luminance and texture measurements for a parameter-free boundary score">
         </picture></button>
         <figcaption><strong>Figure 4.</strong> The gate estimates illumination outside the shadow and compares log-intensity gradients across the edge. It uses the original colors of the teacher view.</figcaption>
       </figure>
